@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inteligentný skleník – IoT Web Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22v-9"></path>
+            <path d="M12 13C7 13 4 9.5 4 4c5.5 0 8 3 8 9Z"></path>
+            <path d="M12 15c4.5 0 8-3 8-8-4.5 0-8 2.5-8 8Z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Inteligentný skleník</h1>
+          <p class="subtitle">ESP8266 IoT Web Dashboard</p>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <span id="connection-badge" class="badge badge-online">
+          <span class="dot"></span>
+          <span id="connection-text">Zariadenie online</span>
+        </span>
+        <span class="timestamp">Aktualizácia: <strong id="last-updated">--:--:--</strong></span>
+        <button id="btn-toggle-connection" type="button" class="btn btn-outline">
+          Simulovať výpadok
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Sekcia 1: Monitorované veličiny zo senzorov -->
+    <section class="section" aria-labelledby="sensors-heading">
+      <div class="section-header">
+        <h2 id="sensors-heading">Monitorované veličiny (senzory)</h2>
+        <span class="hint">Automatická aktualizácia bez načítania stránky</span>
+      </div>
+
+      <div class="sensor-grid">
+        <article class="card sensor-card">
+          <div class="card-top">
+            <span class="sensor-label">Teplota vzduchu</span>
+            <span id="status-temp" class="pill pill-ok">Optimálna</span>
+          </div>
+          <div class="sensor-value"><span id="val-temp">23.5</span> <small>°C</small></div>
+          <div class="progress-track">
+            <div id="bar-temp" class="progress-fill progress-temp" style="width: 47%"></div>
+          </div>
+          <div class="sensor-range">Rozsah: 0 °C – 50 °C</div>
+        </article>
+
+        <article class="card sensor-card">
+          <div class="card-top">
+            <span class="sensor-label">Vlhkosť vzduchu</span>
+            <span id="status-humidity" class="pill pill-ok">Optimálna</span>
+          </div>
+          <div class="sensor-value"><span id="val-humidity">62</span> <small>%</small></div>
+          <div class="progress-track">
+            <div id="bar-humidity" class="progress-fill progress-humidity" style="width: 62%"></div>
+          </div>
+          <div class="sensor-range">Rozsah: 0 % – 100 %</div>
+        </article>
+
+        <article class="card sensor-card">
+          <div class="card-top">
+            <span class="sensor-label">Vlhkosť pôdy</span>
+            <span id="status-soil" class="pill pill-ok">Optimálna</span>
+          </div>
+          <div class="sensor-value"><span id="val-soil">54</span> <small>%</small></div>
+          <div class="progress-track">
+            <div id="bar-soil" class="progress-fill progress-soil" style="width: 54%"></div>
+          </div>
+          <div class="sensor-range">Rozsah: 0 % – 100 %</div>
+        </article>
+
+        <article class="card sensor-card">
+          <div class="card-top">
+            <span class="sensor-label">Intenzita osvetlenia</span>
+            <span id="status-light" class="pill pill-ok">Dostatok</span>
+          </div>
+          <div class="sensor-value"><span id="val-light">420</span> <small>lx</small></div>
+          <div class="progress-track">
+            <div id="bar-light" class="progress-fill progress-light" style="width: 42%"></div>
+          </div>
+          <div class="sensor-range">Rozsah: 0 lx – 1000 lx</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Sekcia 2: Ovládanie zariadení a regulácia -->
+    <section class="control-layout">
+      <div class="card">
+        <div class="section-header">
+          <h2>Ovládanie akčných členov</h2>
+          <span class="hint">Nezávislé spínanie relé</span>
+        </div>
+
+        <div class="control-list">
+          <div class="control-row">
+            <div class="control-info">
+              <h3>Zavlažovanie (čerpadlo)</h3>
+              <p>Zvyšuje vlhkosť pôdy v skleníku</p>
+            </div>
+            <div class="control-actions">
+              <span id="state-irrigation" class="state-tag state-off">Vypnuté</span>
+              <label class="switch" aria-label="Zapnúť alebo vypnúť zavlažovanie">
+                <input type="checkbox" id="toggle-irrigation">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-info">
+              <h3>Vetranie (ventilátor)</h3>
+              <p>Znižuje teplotu a vlhkosť vzduchu</p>
+            </div>
+            <div class="control-actions">
+              <span id="state-ventilation" class="state-tag state-off">Vypnuté</span>
+              <label class="switch" aria-label="Zapnúť alebo vypnúť vetranie">
+                <input type="checkbox" id="toggle-ventilation">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-info">
+              <h3>Osvetlenie (LED rastové)</h3>
+              <p>Dopĺňa svetlo pri nízkej intenzite</p>
+            </div>
+            <div class="control-actions">
+              <span id="state-lighting" class="state-tag state-off">Vypnuté</span>
+              <label class="switch" aria-label="Zapnúť alebo vypnúť osvetlenie">
+                <input type="checkbox" id="toggle-lighting">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>Regulácia a simulácia</h2>
+          <span class="hint">Nastavenie cieľovej teploty</span>
+        </div>
+
+        <div class="range-box">
+          <div class="range-header">
+            <label for="target-temp-slider">Cieľová teplota</label>
+            <strong class="target-readout"><span id="target-temp-display">24.0</span> °C</strong>
+          </div>
+          <input
+            type="range"
+            id="target-temp-slider"
+            min="15"
+            max="35"
+            step="0.5"
+            value="24"
+          >
+          <div class="range-scale">
+            <span>15 °C</span>
+            <span>25 °C</span>
+            <span>35 °C</span>
+          </div>
+
+          <form id="target-temp-form" class="manual-input-form" novalidate>
+            <label for="target-temp-input">Presná hodnota (15 – 35 °C):</label>
+            <div class="input-group">
+              <input
+                type="text"
+                inputmode="decimal"
+                id="target-temp-input"
+                value="24"
+                placeholder="napr. 23.5"
+                autocomplete="off"
+              >
+              <button type="submit" id="btn-apply-temp" class="btn btn-primary">Nastaviť</button>
+            </div>
+            <p id="temp-error" class="error-msg" role="alert" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div class="control-row auto-row">
+          <div class="control-info">
+            <h3>Automatická regulácia</h3>
+            <p>Automaticky riadi vetranie podľa cieľovej teploty</p>
+          </div>
+          <div class="control-actions">
+            <span id="state-auto-mode" class="state-tag state-on">Zapnuté</span>
+            <label class="switch" aria-label="Zapnúť alebo vypnúť automatickú reguláciu">
+              <input type="checkbox" id="toggle-auto-mode" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="sim-buttons">
+          <button type="button" id="btn-toggle-sim" class="btn btn-secondary">Pozastaviť simuláciu</button>
+          <button type="button" id="btn-step-sim" class="btn btn-outline">Krok simulácie</button>
+          <button type="button" id="btn-reset-sim" class="btn btn-outline">Resetovať stav</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sekcia 3: JSON stav zariadenia a záznam udalostí -->
+    <section class="bottom-layout">
+      <div class="card">
+        <div class="section-header">
+          <h2>Stav zariadenia (JSON)</h2>
+          <button type="button" id="btn-copy-json" class="btn btn-small btn-outline">Kopírovať JSON</button>
+        </div>
+        <pre id="json-output" class="json-viewer">{}</pre>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>Záznam udalostí</h2>
+          <span class="hint">Posledné zmeny a upozornenia</span>
+        </div>
+        <ul id="event-log" class="event-log"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Inteligentný skleník • Pripravené pre ESP8266 (LittleFS) • Artem Tsymbaliuk</p>
+  </footer>
+
+  <script src="simulator.js"></script>
+  <script src="app.js"></script>
+</body>
